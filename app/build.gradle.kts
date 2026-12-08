@@ -10,18 +10,19 @@ plugins {
 // Версия приложения. В CI задаётся через переменные окружения, локально - фолбэк.
 // versionCode обязан расти при каждом релизе, иначе Android не поставит OTA-обновление.
 // ---------------------------------------------------------------------------
-val appVersionName: String = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.0"
-val appVersionCode: Int = System.getenv("APP_VERSION_CODE")
-    ?.takeIf { it.isNotBlank() }
-    ?.toIntOrNull()
-    ?: 1
+fun envOrNull(name: String): String? = System.getenv(name)?.takeIf { it.isNotBlank() }
+
+val appVersionName: String = envOrNull("APP_VERSION_NAME") ?: "1.0.0"
+val appVersionCode: Int = envOrNull("APP_VERSION_CODE")?.toIntOrNull() ?: 1
 
 // Отпечаток сертификата подписи (для отображения в «О приложении»).
-val signingCertSha256: String = System.getenv("SIGNING_CERT_SHA256")?.takeIf { it.isNotBlank() }
+// В GitHub Actions незаданные секреты приходят как ПУСТЫЕ строки, а не null,
+// поэтому ранее объявленный envOrNull() отсекает и пустые значения.
+val signingCertSha256: String = envOrNull("SIGNING_CERT_SHA256")
     ?: runCatching { file("../keystore/cert-sha256.txt").readText().trim() }.getOrDefault("")
 
 // Базовый адрес OTA-канала (GitHub Pages этого же репозитория).
-val otaBaseUrl: String = System.getenv("OTA_BASE_URL")
+val otaBaseUrl: String = envOrNull("OTA_BASE_URL")
     ?: "https://alfagideon.github.io/WiFi-Booster"
 
 android {
@@ -48,7 +49,7 @@ android {
     // ---------------------------------------------------------------------
     signingConfigs {
         create("release") {
-            val storeFilePath = System.getenv("SIGNING_KEY_FILE")
+            val storeFilePath = envOrNull("SIGNING_KEY_FILE")
                 ?: file("../keystore/wifibooster-release.p12").absolutePath
             val propsFile = file("../keystore/keystore.properties")
             val props = Properties().apply {
@@ -56,11 +57,12 @@ android {
             }
 
             storeFile = file(storeFilePath)
-            storePassword = System.getenv("SIGNING_KEY_PASSWORD")
+            storePassword = envOrNull("SIGNING_KEY_PASSWORD")
                 ?: props.getProperty("storePassword")
-            keyAlias = System.getenv("SIGNING_KEY_ALIAS")
-                ?: props.getProperty("keyAlias") ?: "wifibooster"
-            keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            keyAlias = envOrNull("SIGNING_KEY_ALIAS")
+                ?: props.getProperty("keyAlias")
+                ?: "wifibooster"
+            keyPassword = envOrNull("SIGNING_KEY_PASSWORD")
                 ?: props.getProperty("storePassword")
             storeType = "pkcs12"
         }
