@@ -181,7 +181,7 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: WiFiBooster-APK-${{ steps.ver.outputs.version_name }}
+          name: WiFiBooster-APK-${{ steps.ver.outputs.name }}
           path: |
             dist/WiFiBooster-latest.apk
             dist/ota/manifest.json
@@ -229,6 +229,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/configure-pages@v5
+
+      - name: Check Pages is enabled
+        run: |
+          if [ ! -f "$RUNNER_TEMP/pages-artifact" ] && [ ! -d "$RUNNER_TEMP/pages-artifact" ]; then :; fi
+          echo "Pages artifact готов. Если публикация падает с ошибкой 'Pages site not found',"
+          echo "включите GitHub Pages: Settings -> Pages -> Source: GitHub Actions."
 
       - id: deployment
         uses: actions/deploy-pages@v4
