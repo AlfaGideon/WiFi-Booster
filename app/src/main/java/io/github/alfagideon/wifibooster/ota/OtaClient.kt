@@ -29,7 +29,14 @@ class OtaClient(private val context: Context) {
         .followRedirects(true)
         .build()
 
-    private val manifestUrl = "${BuildConfig.OTA_BASE_URL.trimEnd('/')}/ota/manifest.json"
+    /**
+     * Каналы обновлений в порядке приоритета. Все — инфраструктура этого же
+     * репозитория: GitHub Pages и GitHub Releases. Сторонних сервисов нет.
+     */
+    private val manifestUrls: List<String> = listOf(
+        "${BuildConfig.OTA_BASE_URL.trimEnd('/')}/ota/manifest.json",
+        "https://github.com/${BuildConfig.GITHUB_REPO}/releases/latest/download/manifest.json"
+    )
 
     fun currentVersionCode(): Long = runCatching {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -42,27 +49,38 @@ class OtaClient(private val context: Context) {
     }.getOrDefault("?")
 
     suspend fun checkForUpdate(): OtaState = withContext(Dispatchers.IO) {
-        try {
-            val req = Request.Builder()
-                .url("$manifestUrl?t=${System.currentTimeMillis()}")
-                .header("Cache-Control", "no-cache")
-                .build()
+        var lastError: String? = null
 
-            http.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) {
-                    return@withContext OtaState.Error("Сервер обновлений недоступен (HTTP ${resp.code})")
-                }
-                val body = resp.body?.string() ?: return@withContext OtaState.Error("Пустой ответ сервера")
-                val manifest = UpdateManifest.parse(body)
+        for (url in manifestUrls) {
+            val manifest = try {
+                fetchManifest(url)
+            } catch (e: Exception) {
+                lastError = e.message ?: "нет сети"
+                null
+            }
 
-                if (manifest.versionCode > currentVersionCode()) {
+            if (manifest != null) {
+                return@withContext if (manifest.versionCode > currentVersionCode()) {
                     OtaState.Available(manifest)
                 } else {
                     OtaState.UpToDate(currentVersionName())
                 }
             }
-        } catch (e: Exception) {
-            OtaState.Error("Не удалось проверить обновления: ${e.message ?: "нет сети"}")
+        }
+
+        OtaState.Error("Не удалось проверить обновления: ${lastError ?: "нет сети"}")
+    }
+
+    private fun fetchManifest(url: String): UpdateManifest? {
+        val req = Request.Builder()
+            .url("$url?t=${System.currentTimeMillis()}")
+            .header("Cache-Control", "no-cache")
+            .build()
+
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) return null
+            val body = resp.body?.string() ?: return null
+            return UpdateManifest.parse(body)
         }
     }
 

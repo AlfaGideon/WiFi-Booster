@@ -158,6 +158,20 @@ jobs:
           JSON
           cat dist/ota/manifest.json
 
+      - name: Release-channel manifest (fallback, без Pages)
+        run: |
+          set -e
+          cp dist/ota/manifest.json dist/ota/manifest-pages.json
+          python3 - <<'PYEOF'
+          import json, os
+          p = "dist/ota/manifest.json"
+          m = json.load(open(p))
+          repo = os.environ["GITHUB_REPOSITORY"]
+          m["apkUrl"] = f"https://github.com/{repo}/releases/latest/download/WiFiBooster-latest.apk"
+          json.dump(m, open(p, "w"), ensure_ascii=False, indent=2)
+          print(json.dumps(m, ensure_ascii=False, indent=2))
+          PYEOF
+
       - name: Verify release consistency
         run: python3 tools/verify_release.py dist/ota/manifest.json dist/ota/*.apk
 
@@ -166,7 +180,10 @@ jobs:
           set -e
           mkdir -p dist/site
           cp -r docs/. dist/site/
-          cp -r dist/ota dist/site/ota
+          mkdir -p dist/site/ota
+          cp dist/ota/WiFiBooster-*.apk dist/site/ota/
+          cp dist/ota/manifest-pages.json dist/site/ota/manifest.json
+          rm -f dist/site/ota/manifest-pages.json
           cp dist/WiFiBooster-latest.apk dist/site/WiFiBooster-latest.apk
           cat > dist/site/version.json <<JSON
           {
@@ -219,6 +236,7 @@ jobs:
             out/ota/manifest.json
           draft: false
           prerelease: false
+          make_latest: true
 
   pages:
     name: Publish OTA channel

@@ -25,6 +25,9 @@ val signingCertSha256: String = envOrNull("SIGNING_CERT_SHA256")
 val otaBaseUrl: String = envOrNull("OTA_BASE_URL")
     ?: "https://alfagideon.github.io/WiFi-Booster"
 
+// Резервный канал: GitHub Releases того же репозитория (работает даже без Pages).
+val githubRepo: String = envOrNull("GITHUB_REPOSITORY") ?: "AlfaGideon/WiFi-Booster"
+
 android {
     namespace = "io.github.alfagideon.wifibooster"
     compileSdk = 35
@@ -40,6 +43,7 @@ android {
         // никаких сторонних ссылок и ручного скачивания APK.
         buildConfigField("String", "OTA_BASE_URL", "\"$otaBaseUrl\"")
         buildConfigField("String", "SIGNING_CERT_SHA256", "\"$signingCertSha256\"")
+        buildConfigField("String", "GITHUB_REPO", "\"$githubRepo\"")
 
         vectorDrawables { useSupportLibrary = true }
     }
