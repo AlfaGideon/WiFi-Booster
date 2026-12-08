@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.alfagideon.wifibooster.data.SettingsStore
 import io.github.alfagideon.wifibooster.router.AdminPanelDirectory
+import io.github.alfagideon.wifibooster.router.RouterDetector
 import io.github.alfagideon.wifibooster.router.SafeTuning
 import io.github.alfagideon.wifibooster.router.TuningStep
 import io.github.alfagideon.wifibooster.ui.BoosterViewModel
@@ -39,8 +40,23 @@ fun RouterScreen(
     var customGateway by remember { mutableStateOf("") }
     var savedNote by remember { mutableStateOf<String?>(null) }
 
+    var detection by remember { mutableStateOf<RouterDetector.Result?>(null) }
+    var detecting by remember { mutableStateOf(false) }
+
+    suspend fun runDetection() {
+        val host = conn.gateway ?: return
+        detecting = true
+        detection = RouterDetector.detect(host)
+        detecting = false
+    }
+
     LaunchedEffect(Unit) {
         customGateway = store.settings.first().customGateway
+    }
+
+    // Как только шлюз определён — сразу выясняем модель роутера.
+    LaunchedEffect(conn.gateway) {
+        if (conn.gateway != null) runDetection()
     }
 
     Column(
@@ -57,6 +73,13 @@ fun RouterScreen(
                 "между окнами. Адрес берётся из реального шлюза вашего Wi-Fi.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        RouterDetectionCard(
+            detection = detection,
+            detecting = detecting,
+            onDetect = { scope.launch { runDetection() } },
+            onOpenAdmin = onOpenAdminPanel
         )
 
         Card {
@@ -90,6 +113,8 @@ fun RouterScreen(
                 )
             }
         }
+
+        DefaultCredentialsSection()
 
         SectionCard(title = "Свой адрес шлюза") {
             OutlinedTextField(
