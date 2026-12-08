@@ -79,6 +79,9 @@ private fun AppRoot() {
     val store = remember { SettingsStore(ctx) }
     var customGateway by remember { mutableStateOf("") }
 
+    val boosterVm: BoosterViewModel = viewModel()
+    val otaVm: OtaViewModel = viewModel()
+
     LaunchedEffect(Unit) {
         // Пользовательский адрес шлюза (если задан) имеет приоритет над автоопределением.
         store.settings.collect {
@@ -86,8 +89,6 @@ private fun AppRoot() {
             boosterVm.refreshConnection(customGateway)
         }
     }
-    val boosterVm: BoosterViewModel = viewModel()
-    val otaVm: OtaViewModel = viewModel()
 
     val otaState = otaVm.state.collectAsStateWithLifecycleCompat().value
 
