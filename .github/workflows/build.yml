@@ -93,7 +93,7 @@ jobs:
           fi
 
       - name: Unit tests
-        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
+        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace --console=plain 2>&1 | tee /tmp/build.log
 
       - name: Build signed release APK
         env:
@@ -103,11 +103,20 @@ jobs:
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
         run: |
           set -e
-          gradle :app:assembleRelease --no-daemon --stacktrace
+          gradle :app:assembleRelease --no-daemon --stacktrace --console=plain 2>&1 | tee -a /tmp/build.log
           APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n1)
           mkdir -p dist/ota
           cp "$APK" "dist/ota/WiFiBooster-$APP_VERSION_NAME.apk"
           cp "$APK" "dist/WiFiBooster-latest.apk"
+
+      - name: Report build failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          { echo '```'; tail -n 200 /tmp/build.log 2>/dev/null || echo "no log captured"; echo '```'; } > /tmp/report.md
+          gh api -X POST "repos/${{ github.repository }}/commits/${{ github.sha }}/comments" \
+            -f body="$(cat /tmp/report.md)" > /dev/null || true
 
       - name: SHA-256 and size
         id: hash
