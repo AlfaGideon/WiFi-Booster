@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WiFi Booster — OTA-канал</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #16324a 0%, #0b1220 60%);
+    color: #e5e7eb; min-height: 100vh;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 56px 20px 80px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;
+    border: 1px solid #2a3b57; border-radius: 999px; font-size: 13px; color: #9ca3af;
+  }
+  h1 { font-size: 40px; line-height: 1.1; margin: 20px 0 10px; letter-spacing: -0.02em; }
+  h1 span { color: #4ade80; }
+  p.lead { color: #9ca3af; font-size: 17px; line-height: 1.6; }
+  .card {
+    background: #111a2e; border: 1px solid #1e2b45; border-radius: 18px;
+    padding: 22px; margin-top: 22px;
+  }
+  .btn {
+    display: block; text-align: center; text-decoration: none; font-weight: 600;
+    background: #4ade80; color: #052e16; padding: 16px; border-radius: 14px;
+    margin-top: 18px; font-size: 17px;
+  }
+  .btn.secondary { background: transparent; color: #e5e7eb; border: 1px solid #2a3b57; margin-top: 10px; }
+  code { background: #0b1220; padding: 2px 6px; border-radius: 6px; font-size: 13px; color: #7dd3fc; }
+  ul { padding-left: 20px; color: #cbd5e1; line-height: 1.8; font-size: 15px; }
+  .meta { display: flex; gap: 18px; flex-wrap: wrap; color: #9ca3af; font-size: 13px; margin-top: 12px; }
+  .meta b { color: #e5e7eb; font-weight: 600; }
+  footer { margin-top: 40px; color: #64748b; font-size: 13px; line-height: 1.7; }
+  .warn { border-left: 3px solid #38bdf8; padding-left: 14px; color: #9ca3af; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="badge">● OTA-канал активен · GitHub Pages</div>
+  <h1>WiFi <span>Booster</span></h1>
+  <p class="lead">
+    Диагностика эфира, подбор свободного канала, быстрый доступ к админ-панели роутера
+    и VPN через роутер. С встроенным OTA-обновлением — приложение обновляет себя само.
+  </p>
+
+  <div class="card">
+    <div style="font-size:14px;color:#9ca3af">Текущая сборка</div>
+    <div style="font-size:28px;font-weight:700;margin-top:6px" id="ver">—</div>
+    <div class="meta">
+      <div>versionCode: <b id="code">—</b></div>
+      <div>собрано: <b id="built">—</b></div>
+    </div>
+    <a class="btn" href="./WiFiBooster-latest.apk" download>Скачать APK</a>
+    <a class="btn secondary" href="./ota/manifest.json">OTA-манифест (JSON)</a>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:600;margin-bottom:10px">Как работает обновление</div>
+    <p class="warn">
+      Приложение при запуске запрашивает <code>/ota/manifest.json</code> на этом домене,
+      сверяет <code>versionCode</code>, скачивает APK, проверяет <b>SHA-256</b> и <b>подпись</b>
+      тем же сертификатом, и запускает установку внутри себя. Сторонние хостинги не используются:
+      канал — это GitHub Pages вашего же репозитория.
+    </p>
+    <ul>
+      <li>Каждая сборка автоматически публикует новый манифест.</li>
+      <li>Подпись APK проверяется до установки — подменённый файл не поставится.</li>
+      <li>Ссылка «Скачать APK» нужна только для первой установки.</li>
+    </ul>
+  </div>
+
+  <footer>
+    WiFi Booster · приложение не изменяет прошивку роутера и не обходит ограничения провайдера.<br>
+    Скорость ограничена тарифом и качеством радиоканала — приложение помогает использовать его полностью.
+  </footer>
+</div>
+<script>
+fetch('./version.json', { cache: 'no-store' })
+  .then(r => r.ok ? r.json() : null)
+  .then(v => {
+    if (!v) return;
+    document.getElementById('ver').textContent = 'v' + v.version;
+    document.getElementById('code').textContent = v.versionCode;
+    document.getElementById('built').textContent = (v.builtAt || '').replace('T', ' ').replace('Z', ' UTC');
+  })
+  .catch(() => {});
+</script>
+</body>
+</html>

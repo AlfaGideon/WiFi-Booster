@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.WifiBooster" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#0B1220</item>
+        <item name="android:navigationBarColor">#0B1220</item>
+        <item name="android:windowBackground">#0B1220</item>
+    </style>
+
+    <!-- Launcher icon: adaptive on API 26+, plain drawable fallback on 24-25 -->
+    <style name="Theme.WifiBooster.Launcher" parent="Theme.WifiBooster" />
+</resources>
