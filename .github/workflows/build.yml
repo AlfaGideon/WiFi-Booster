@@ -92,6 +92,23 @@ jobs:
             echo "No secrets found - falling back to keystore/ committed in repo"
           fi
 
+      - name: Debug signing inputs
+        run: |
+          echo "SIGNING_KEY_FILE=${SIGNING_KEY_FILE:-<not set>}"
+          echo "SIGNING_KEY_ALIAS=${SIGNING_KEY_ALIAS:-<not set>}"
+          echo "SIGNING_KEY_PASSWORD set? ${SIGNING_KEY_PASSWORD:+yes}"
+          echo "keystore files in repo:"; ls -la keystore || true
+          echo "p12 readable? $(test -r keystore/wifibooster-release.p12 && echo yes || echo no)"
+          python3 - <<'PYEOF'
+          import re
+          try:
+              txt = open('keystore/keystore.properties').read()
+              m = re.search(r'storePassword=(.*)', txt)
+              print('props storePassword length:', len(m.group(1).strip()) if m else 'not found')
+          except Exception as e:
+              print('props read error:', e)
+          PYEOF
+
       - name: Unit tests
         run: gradle :app:testDebugUnitTest --no-daemon --stacktrace --console=plain 2>&1 | tee /tmp/build.log
 
