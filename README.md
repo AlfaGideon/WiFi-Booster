@@ -34,19 +34,25 @@ OTA-обновлением через GitHub Actions + GitHub Pages.
 
 ## Быстрый старт
 
-1. **Включите GitHub Pages** → Settings → Pages → Source: **GitHub Actions**.
-2. Запушьте изменения в ветку — workflow `Build APK & publish OTA channel` соберёт и опубликует всё сам.
-3. Откройте `https://<owner>.github.io/<repo>/` — там кнопка первой установки APK.
+1. **Включите GitHub Pages** → Settings → Pages → Source: **GitHub Actions**
+   (единственный шаг, который нельзя автоматизировать: токену CI не хватает прав на настройки репозитория).
+2. Запушьте изменения — workflow `Build APK & publish OTA channel` соберёт APK, подпишет его,
+   создаст GitHub Release и задеплоит OTA-канал.
+3. Первая установка: скачайте APK из [последнего релиза](https://github.com/AlfaGideon/WiFi-Booster/releases/latest).
 4. Дальше обновления приходят через само приложение.
+
+До включения Pages OTA уже работает: приложение автоматически переключается на резервный
+канал — assets последнего GitHub Release этого же репозитория.
 
 ### Где что появляется после сборки
 
 | Артефакт | Адрес |
 |---|---|
 | Страница / OTA-канал | `https://<owner>.github.io/<repo>/` |
-| OTA-манифест | `https://<owner>.github.io/<repo>/ota/manifest.json` |
-| APK для OTA | `https://<owner>.github.io/<repo>/ota/WiFiBooster-<версия>.apk` |
-| Прямая ссылка на последнюю сборку | `https://<owner>.github.io/<repo>/WiFiBooster-latest.apk` |
+| OTA-манифест (основной канал) | `https://<owner>.github.io/<repo>/ota/manifest.json` |
+| OTA-манифест (резерв) | `https://github.com/<owner>/<repo>/releases/latest/download/manifest.json` |
+| APK в OTA-канале Pages | `https://<owner>.github.io/<repo>/ota/WiFiBooster-<версия>.apk` |
+| APK в релизе | `https://github.com/<owner>/<repo>/releases/latest/download/WiFiBooster-latest.apk` |
 | GitHub Release | вкладка Releases, тег `v<версия>-b<versionCode>` |
 
 ---
@@ -56,7 +62,9 @@ OTA-обновлением через GitHub Actions + GitHub Pages.
 ```
 приложение стартует
       │
-      ├─► GET <OTA_BASE_URL>/ota/manifest.json   (GitHub Pages этого репозитория)
+      ├─► GET <OTA_BASE_URL>/ota/manifest.json          (GitHub Pages этого репозитория)
+      │      └─ если недоступен:
+      ├─► GET .../releases/latest/download/manifest.json (GitHub Releases того же репозитория)
       │        { version, versionCode, apkUrl, sha256, size }
       │
       ├─ versionCode > текущего?  ── нет ──► ничего не делаем
@@ -140,3 +148,20 @@ keystore/                      # постоянный ключ подписи (�
 ## Лицензия
 
 MIT. Используйте на свой риск: изменения в настройках роутера всегда делайте с бэкапом.
+
+---
+
+## Диагностика проблем CI
+
+| Симптом | Причина и решение |
+|---|---|
+| `Received status code 429` от Maven Central | временный лимит загрузок; ретраи включены в `gradle.properties`, просто перезапустите workflow |
+| `Pages site not found` / падает `configure-pages` | Pages не включён (Settings → Pages → Source: GitHub Actions). Джоба помечена `continue-on-error`, релиз при этом создаётся |
+| `keystore password was incorrect` | в репозитории нет секретов — берётся `keystore/keystore.properties`. Если добавляете секреты, задайте **все три**: `SIGNING_KEY_BASE64`, `SIGNING_KEY_PASSWORD`, `SIGNING_KEY_ALIAS` (пустые секреты GitHub отдаёт как пустую строку, это обработано) |
+| Хвост лога сборки не виден | при падении workflow публикует ошибки в комментарий к коммиту (GitHub → коммит) |
+
+## Что дальше можно добавить
+
+- Прямое управление каналом через API OpenWrt (ubus) и MikroTik (REST) — только чтение настроек + запись одного параметра с бэкапом.
+- Импорт WireGuard-конфига в штатный VPN-клиент роутера по QR.
+- История замеров скорости с графиком деградации канала.
