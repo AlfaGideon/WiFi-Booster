@@ -245,14 +245,20 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    # Публикация на Pages не должна «ронять» весь релиз: если Pages не включён,
+    # приложение всё равно обновится через резервный канал GitHub Releases.
+    continue-on-error: true
     steps:
-      - uses: actions/configure-pages@v5
+      - id: config
+        uses: actions/configure-pages@v5
+        continue-on-error: true
 
-      - name: Check Pages is enabled
+      - name: Pages hint
+        if: steps.config.outcome != 'success'
         run: |
-          if [ ! -f "$RUNNER_TEMP/pages-artifact" ] && [ ! -d "$RUNNER_TEMP/pages-artifact" ]; then :; fi
-          echo "Pages artifact готов. Если публикация падает с ошибкой 'Pages site not found',"
-          echo "включите GitHub Pages: Settings -> Pages -> Source: GitHub Actions."
+          echo "::warning::GitHub Pages не включён. Включите: Settings -> Pages -> Source: GitHub Actions."
+          echo "До этого OTA работает через GitHub Releases (резервный канал)."
 
       - id: deployment
+        if: steps.config.outcome == 'success'
         uses: actions/deploy-pages@v4
