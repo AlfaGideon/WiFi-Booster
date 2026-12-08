@@ -77,14 +77,13 @@ fun RouterWebScreen(
     // Какой адрес реально отвечает — определяем перебором, чтобы не гадать 0.1 или 1.1.
     var activeHost by remember { mutableStateOf<String?>(null) }
     var probing by remember { mutableStateOf(true) }
+    // Пробовали ли уже «зеркальную» схему http <-> https (один раз на адрес).
+    var triedSchemeSwap by remember { mutableStateOf(false) }
     var probeNote by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(activeHost) {
-        triedSchemeSwap = false
-    }
 
     LaunchedEffect(hosts) {
         probing = true
+        triedSchemeSwap = false
         val found = withContext(Dispatchers.IO) { probeHosts(hosts) }
         activeHost = found
         probing = false
@@ -99,7 +98,6 @@ fun RouterWebScreen(
     var progress by remember { mutableStateOf(0) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var webView by remember { mutableStateOf<WebView?>(null) }
-    var triedSchemeSwap by remember { mutableStateOf(false) }
     var authRequest by remember { mutableStateOf<HttpAuthHandler?>(null) }
     var authLogin by remember { mutableStateOf("") }
     var authPassword by remember { mutableStateOf("") }
