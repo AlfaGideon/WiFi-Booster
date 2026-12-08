@@ -1,29 +1,19 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-
 package io.github.alfagideon.wifibooster.ui.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import io.github.alfagideon.wifibooster.router.RouterKind
 import io.github.alfagideon.wifibooster.router.VpnGuide
 import io.github.alfagideon.wifibooster.router.VpnOption
 
 @Composable
 fun VpnScreen() {
-    var kind by remember { mutableStateOf(RouterKind.UNKNOWN) }
 
     Column(
         modifier = Modifier
@@ -36,22 +26,12 @@ fun VpnScreen() {
             fontWeight = FontWeight.Bold)
         Text(
             "Цель: VPN работает на роутере, а не на телефоне — тогда его получают все устройства " +
-                "в сети, и не нужно ставить приложения. Выберите свой роутер:",
+                "в сети, и не нужно ставить приложения на каждое. Ниже — варианты по возрастанию риска.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        FlowRowCompat {
-            RouterKind.entries.forEach { k ->
-                FilterChip(
-                    selected = kind == k,
-                    onClick = { kind = k },
-                    label = { Text(k.title) }
-                )
-            }
-        }
-
-        VpnGuide.options(kind).forEach { OptionCard(it) }
+        VpnGuide.options().forEach { OptionCard(it) }
 
         SectionCard(title = "Честно о ограничениях") {
             Text(
@@ -89,7 +69,3 @@ private fun OptionCard(option: VpnOption) {
     }
 }
 
-@Composable
-private fun FlowRowCompat(content: @Composable FlowRowScope.() -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
-}

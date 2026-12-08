@@ -38,6 +38,7 @@ import androidx.navigation.compose.rememberNavController
 import io.github.alfagideon.wifibooster.data.SettingsStore
 import io.github.alfagideon.wifibooster.ota.OtaState
 import io.github.alfagideon.wifibooster.ota.OtaViewModel
+import io.github.alfagideon.wifibooster.router.RouterWebScreen
 import io.github.alfagideon.wifibooster.ota.UpdateManifest
 import io.github.alfagideon.wifibooster.ui.BoosterViewModel
 import io.github.alfagideon.wifibooster.ui.screens.*
@@ -76,6 +77,15 @@ private fun AppRoot() {
     val nav = rememberNavController()
     val ctx = LocalContext.current
     val store = remember { SettingsStore(ctx) }
+    var customGateway by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        // Пользовательский адрес шлюза (если задан) имеет приоритет над автоопределением.
+        store.settings.collect {
+            customGateway = it.customGateway.trim()
+            boosterVm.refreshConnection(customGateway)
+        }
+    }
     val boosterVm: BoosterViewModel = viewModel()
     val otaVm: OtaViewModel = viewModel()
 
@@ -203,7 +213,20 @@ private fun AppRoot() {
                     onOpenSettings = { nav.navigate("settings") }
                 )
             }
-            composable("router") { RouterScreen(boosterVm) }
+            composable("router") {
+                RouterScreen(
+                    vm = boosterVm,
+                    store = store,
+                    onOpenAdminPanel = { nav.navigate("admin") }
+                )
+            }
+            composable("admin") {
+                RouterWebScreen(
+                    gateway = boosterVm.connection.collectAsStateWithLifecycleCompat().value.gateway,
+                    customGateway = customGateway,
+                    onBack = { nav.popBackStack() }
+                )
+            }
             composable("vpn") { VpnScreen() }
             composable("speed") { SpeedScreen(boosterVm) }
             composable("settings") { SettingsScreen(store, onOpenUpdates = { nav.navigate(UPDATE_ROUTE) }) }

@@ -40,12 +40,16 @@ class BoosterViewModel(app: Application) : AndroidViewModel(app) {
     private val _scan = MutableStateFlow(ScanUiState())
     val scan: StateFlow<ScanUiState> = _scan.asStateFlow()
 
-    fun refreshConnection() {
+    /** @param customGateway адрес, введённый пользователем вручную (имеет приоритет). */
+    fun refreshConnection(customGateway: String? = null) {
         val ctx = getApplication<Application>()
+        val detected = RouterDiscovery.currentGateway(ctx)
+        val manual = customGateway?.trim().orEmpty()
+
         _connection.value = ConnectionInfo(
             ssid = RouterDiscovery.currentSsid(ctx),
-            gateway = RouterDiscovery.currentGateway(ctx)?.host,
-            localIp = RouterDiscovery.currentGateway(ctx)?.localIp,
+            gateway = manual.ifEmpty { detected?.host },
+            localIp = detected?.localIp,
             rssi = RouterDiscovery.currentRssi(ctx),
             linkSpeedMbps = RouterDiscovery.currentLinkSpeedMbps(ctx)
         )

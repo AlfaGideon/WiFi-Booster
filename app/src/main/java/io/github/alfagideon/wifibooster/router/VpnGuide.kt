@@ -20,19 +20,13 @@ data class VpnOption(
 
 object VpnGuide {
 
-    fun options(routerKind: RouterKind): List<VpnOption> = buildList {
+    fun options(): List<VpnOption> = buildList {
         add(
             VpnOption(
                 title = "Штатный VPN-клиент роутера (WireGuard / OpenVPN)",
-                routerSupport = when (routerKind) {
-                    RouterKind.OPENWRT -> "Да — пакеты wireguard-tools / openvpn-openssl"
-                    RouterKind.KEENETIC, RouterKind.ZYXEL -> "Да — «Интернет-центр» → VPN-клиент"
-                    RouterKind.MIKROTIK -> "Да — /interface wireguard, /ppp"
-                    RouterKind.ASUS -> "Да — VPN Client (прошивка AsusWRT)"
-                    else -> "Возможно — проверьте раздел VPN в админ-панели"
-                },
+                routerSupport = "Проверьте раздел VPN / WireGuard в админ-панели роутера",
                 steps = listOf(
-                    "Откройте админ-панель роутера (кнопка ниже) и найдите раздел VPN.",
+                    "Откройте админ-панель на вкладке «Роутер» (она уже внутри приложения).",
                     "Импортируйте конфиг WireGuard (.conf) от вашего провайдера VPN.",
                     "Включите клиент и добавьте политику маршрутизации: «весь трафик» или «только список устройств».",
                     "Проверьте: на телефоне отключите VPN-приложение — скорость и IP должны остаться «через роутер»."

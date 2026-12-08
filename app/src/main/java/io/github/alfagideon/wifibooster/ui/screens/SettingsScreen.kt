@@ -63,11 +63,18 @@ fun SettingsScreen(store: SettingsStore, onOpenUpdates: () -> Unit = {}) {
             }
         }
 
-        SectionCard(title = "Роутер") {
+        SectionCard(title = "Адрес роутера") {
+            Text(
+                "Обычно 192.168.0.1 или 192.168.1.1 — указан на наклейке роутера. " +
+                    "Если оставить пустым, приложение само определит шлюз по Wi-Fi.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = gateway,
                 onValueChange = { gateway = it },
-                label = { Text("Адрес шлюза (например, 192.168.1.1)") },
+                label = { Text("Адрес шлюза (например, 192.168.0.1)") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )

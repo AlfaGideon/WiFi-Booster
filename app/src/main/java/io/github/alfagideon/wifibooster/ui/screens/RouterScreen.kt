@@ -1,30 +1,47 @@
 package io.github.alfagideon.wifibooster.ui.screens
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.alfagideon.wifibooster.data.SettingsStore
 import io.github.alfagideon.wifibooster.router.AdminPanelDirectory
-import io.github.alfagideon.wifibooster.router.AdminEndpoint
+import io.github.alfagideon.wifibooster.router.SafeTuning
 import io.github.alfagideon.wifibooster.router.TuningStep
 import io.github.alfagideon.wifibooster.ui.BoosterViewModel
 import io.github.alfagideon.wifibooster.wifi.ChannelAdvisor
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 @Composable
-fun RouterScreen(vm: BoosterViewModel) {
-    val ctx = LocalContext.current
+fun RouterScreen(
+    vm: BoosterViewModel,
+    store: SettingsStore,
+    onOpenAdminPanel: () -> Unit
+) {
     val conn = vm.connection.collectAsStateWithLifecycleCompat().value
     val scan = vm.scan.collectAsStateWithLifecycleCompat().value
+    val scope = rememberCoroutineScope()
+
+    var customGateway by remember { mutableStateOf("") }
+    var savedNote by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        customGateway = store.settings.first().customGateway
+    }
 
     Column(
         modifier = Modifier
@@ -36,35 +53,88 @@ fun RouterScreen(vm: BoosterViewModel) {
         Text("Админ-панель роутера", style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold)
         Text(
-            "Приложение открывает тот же веб-интерфейс, что и браузер, только удобнее: " +
-                "с сохранением адреса шлюза и подсказками, что менять безопасно.",
+            "Открывается прямо в приложении — так же, как в браузере, но без переключения " +
+                "между окнами. Адрес берётся из реального шлюза вашего Wi-Fi.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        SectionCard(title = "Точки входа") {
-            AdminPanelDirectory.candidates(conn.gateway).forEach { ep ->
-                EndpointRow(ep) {
-                    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ep.url)))
+        Card {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Текущий шлюз", style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+                Text(
+                    conn.gateway ?: "не определён",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+
+                if (conn.localIp != null) {
+                    Text("Мой IP: ${conn.localIp}", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+
+                Button(onClick = onOpenAdminPanel, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.Public, contentDescription = null,
+                        modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Открыть админ-панель")
+                }
+
+                Text(
+                    "Если 192.168.0.1 и 192.168.1.1 не подходят — приложение само переберёт " +
+                        "типовые адреса и откроет тот, который ответил.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        SectionCard(title = "Свой адрес шлюза") {
+            OutlinedTextField(
+                value = customGateway,
+                onValueChange = {
+                    customGateway = it
+                    savedNote = null
+                },
+                label = { Text("Например 192.168.1.1") },
+                supportingText = { Text("Посмотрите наклейку на роутере или в настройках Wi-Fi") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    scope.launch {
+                        store.setCustomGateway(customGateway.trim())
+                        vm.refreshConnection()
+                        savedNote = "Сохранено: ${AdminPanelDirectory.urlFor(customGateway)}"
+                    }
+                }) { Text("Сохранить") }
+
+                OutlinedButton(onClick = {
+                    customGateway = ""
+                    scope.launch { store.setCustomGateway("") }
+                    savedNote = "Используется адрес из Wi-Fi подключения"
+                }) { Text("Сбросить") }
+            }
+            savedNote?.let {
+                Text(it, style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary)
             }
         }
 
         SectionCard(title = "Безопасная настройка, шаг за шагом") {
             val rec24 = scan.rec24
-            val steps = if (rec24 != null) {
-                io.github.alfagideon.wifibooster.router.SafeTuning.plan(
-                    rec24.band, rec24.channel, rec24.widthMhz
-                )
+            val steps: List<TuningStep> = if (rec24 != null) {
+                SafeTuning.plan(rec24.band, rec24.channel, rec24.widthMhz)
             } else {
-                io.github.alfagideon.wifibooster.router.SafeTuning.plan(
-                    ChannelAdvisor.BAND_24, 6, 20
-                )
+                SafeTuning.plan(ChannelAdvisor.BAND_24, 6, 20)
             }
             steps.forEach { StepRow(it) }
             Spacer(Modifier.height(8.dp))
             Text(
-                "Все изменения делаются в родной админке роутера. Приложение не прошивает " +
+                "Все изменения делаются в открытой админке роутера. Приложение не прошивает " +
                     "устройство и не отправляет команды сброса/перезагрузки.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -72,29 +142,13 @@ fun RouterScreen(vm: BoosterViewModel) {
         }
 
         SectionCard(title = "Правила, чтобы не сломать роутер") {
-            Rule("Не обновляйте прошивку по Wi-Fi — только по кабелю, и только с сайта производителя.")
-            Rule("Перед любыми изменениями сохраните экспорт настроек (Backup).")
+            Rule("Не обновляйте прошивку по Wi-Fi — только по кабелю и только с сайта производителя.")
+            Rule("Перед изменениями сохраните экспорт настроек (Backup).")
             Rule("Меняйте по одному параметру и проверяйте связь.")
-            Rule("Не отключайте DHCP и не меняйте подсеть, если не уверены — можно потерять доступ к админке.")
+            Rule("Не отключайте DHCP и не меняйте подсеть, если не уверены.")
             Rule("Для VPN используйте штатный клиент роутера, если он есть.")
         }
     }
-}
-
-@Composable
-private fun EndpointRow(ep: AdminEndpoint, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(ep.kind.title, fontWeight = FontWeight.Medium) },
-        supportingContent = {
-            Text(ep.url + " · " + ep.kind.hint, style = MaterialTheme.typography.bodySmall)
-        },
-        trailingContent = {
-            IconButton(onClick = onClick) {
-                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Открыть")
-            }
-        },
-        modifier = Modifier.fillMaxWidth()
-    )
 }
 
 @Composable

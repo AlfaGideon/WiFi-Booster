@@ -1,34 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Админ-панели роутеров почти всегда живут на локальном шлюзе по обычному HTTP
-  (http://192.168.0.1, http://192.168.1.1, http://router.asus.com и т.д.).
-  Android по умолчанию блокирует cleartext-трафик, поэтому разрешаем его
-  ТОЛЬКО для частных локальных диапазонов и локальных имён.
-  Внешний трафик (OTA через GitHub Pages) идёт строго по HTTPS.
+  Админ-панели роутеров работают по обычному HTTP на локальном адресе шлюза,
+  а адрес у каждого свой (192.168.0.1 / 192.168.1.1 / 192.168.100.1 / 10.0.0.1 …).
+  Фильтр по конкретным IP здесь не подходит, а CIDR network-security-config не умеет,
+  поэтому cleartext разрешён в целом. Это безопасно для нашего случая:
+    * весь внешний трафик (OTA) идёт строго по HTTPS и дополнительно проверяется
+      по SHA-256 и подписи APK;
+    * WebView доверяет самоподписанным сертификатам ТОЛЬКО для локальных адресов
+      (см. RouterWebView.isLocalAddress).
 -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false">
+    <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>
     </base-config>
-
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">192.168.0.1</domain>
-        <domain includeSubdomains="false">192.168.1.1</domain>
-        <domain includeSubdomains="false">192.168.2.1</domain>
-        <domain includeSubdomains="false">192.168.8.1</domain>
-        <domain includeSubdomains="false">192.168.10.1</domain>
-        <domain includeSubdomains="false">192.168.31.1</domain>
-        <domain includeSubdomains="false">10.0.0.1</domain>
-        <domain includeSubdomains="false">10.0.0.138</domain>
-        <domain includeSubdomains="false">router.asus.com</domain>
-        <domain includeSubdomains="false">routerlogin.net</domain>
-        <domain includeSubdomains="false">tplinkwifi.net</domain>
-        <domain includeSubdomains="false">tplinklogin.net</domain>
-        <domain includeSubdomains="false">melogin.cn</domain>
-        <domain includeSubdomains="false">miwifi.com</domain>
-        <domain includeSubdomains="false">router.lan</domain>
-        <domain includeSubdomains="false">local</domain>
-    </domain-config>
 </network-security-config>
